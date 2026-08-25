@@ -1,10 +1,14 @@
-import { useEffect, useRef, useState } from "react";
+import { lazy, Suspense, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import type { JsonEditor as VanillaJsonEditor } from "vanilla-jsoneditor";
 import useAlertStore from "@/stores/alertStore";
 import IconComponent from "../../components/common/genericIconComponent";
-import JsonEditor from "../../components/core/jsonEditor";
 import BaseModal from "../baseModal";
+
+// vanilla-jsoneditor (plus its codemirror/parse5 dependencies) is ~1MB of
+// minified JS only needed once this modal opens, so it is loaded on demand
+// instead of shipping in the boot bundle.
+const JsonEditor = lazy(() => import("../../components/core/jsonEditor"));
 
 export default function DictAreaModal({
   children,
@@ -106,14 +110,16 @@ export default function DictAreaModal({
   const renderContent = () => (
     <BaseModal.Content overflowHidden>
       <div className="flex h-[500px] w-full flex-col transition-all">
-        <JsonEditor
-          data={{ json: value }}
-          jsonRef={jsonEditorRef}
-          readOnly={!onChange}
-          height="500px"
-          width="100%"
-          className="h-full w-full overflow-auto"
-        />
+        <Suspense fallback={null}>
+          <JsonEditor
+            data={{ json: value }}
+            jsonRef={jsonEditorRef}
+            readOnly={!onChange}
+            height="500px"
+            width="100%"
+            className="h-full w-full overflow-auto"
+          />
+        </Suspense>
       </div>
     </BaseModal.Content>
   );

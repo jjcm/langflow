@@ -1201,7 +1201,13 @@ def setup_static_files(app: FastAPI, static_files_dir: Path) -> None:
         if file_path.suffix in {".js", ".mjs"}:
             media_type = "text/javascript"
         serve_path = file_path
-        headers = {"Vary": "Accept-Encoding"}
+        # Everything under /assets carries a vite content hash in its
+        # filename, so it can be cached immutably; index.html (served by the
+        # SPA fallback, not this route) stays revalidated.
+        headers = {
+            "Vary": "Accept-Encoding",
+            "Cache-Control": "public, max-age=31536000, immutable",
+        }
         if "br" in request.headers.get("accept-encoding", ""):
             br_path = file_path.with_name(file_path.name + ".br")
             if await anyio.Path(br_path).exists():

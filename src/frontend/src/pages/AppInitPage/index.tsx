@@ -50,8 +50,7 @@ export function AppInitPage() {
   useGetGlobalVariables({ enabled: isFetched && isAuthReady });
   useGetTagsQuery({ enabled: isFetched && isAuthReady });
   useGetFoldersQuery({ enabled: isFetched && isAuthReady });
-  const { isFetched: isExamplesFetched, refetch: refetchExamples } =
-    useGetBasicExamplesQuery();
+  const { isFetched: isExamplesFetched } = useGetBasicExamplesQuery();
 
   // Update auth state when session data is available
   useEffect(() => {
@@ -73,10 +72,10 @@ export function AppInitPage() {
       refreshStars();
       refreshDiscordCount();
     }
-
-    if (isConfigFetched) {
-      refetchExamples();
-    }
+    // NOTE: examples are intentionally NOT refetched when config lands; the
+    // query key already includes i18n.language, so a language change triggers
+    // its own refetch. The previous unconditional refetch downloaded the ~1MB
+    // examples payload twice on every boot.
   }, [isFetched, isConfigFetched]);
 
   const isSessionReady = useMemo(

@@ -17,9 +17,13 @@ const layoutOptions = {
 };
 // elkjs is ~1.5MB of source and is only needed when a layout is actually
 // computed, so it is loaded on demand instead of shipping in the boot bundle.
-let elkPromise: Promise<InstanceType<typeof import("elkjs/lib/elk.bundled.js").default>> | null = null;
+let elkPromise: Promise<
+  InstanceType<typeof import("elkjs/lib/elk.bundled.js").default>
+> | null = null;
 const getElk = () => {
-  elkPromise ??= import("elkjs/lib/elk.bundled.js").then((mod) => new mod.default());
+  elkPromise ??= import("elkjs/lib/elk.bundled.js").then(
+    (mod) => new mod.default(),
+  );
   return elkPromise;
 };
 

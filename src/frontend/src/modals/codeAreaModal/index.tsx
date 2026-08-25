@@ -1,11 +1,11 @@
+import { cloneDeep } from "lodash";
+import { lazy, Suspense, useEffect, useRef, useState } from "react";
+import type ReactAce from "react-ace/lib/ace";
 import { useTranslation } from "react-i18next";
 import { usePostValidateCode } from "@/controllers/API/queries/nodes/use-post-validate-code";
 import { usePostValidateComponentCode } from "@/controllers/API/queries/nodes/use-post-validate-component-code";
 import { useUtilityStore } from "@/stores/utilityStore";
 import { clearHandlesFromAdvancedFields } from "@/utils/reactflowUtils";
-import { cloneDeep } from "lodash";
-import { lazy, Suspense, useEffect, useRef, useState } from "react";
-import type ReactAce from "react-ace/lib/ace";
 
 // ace-builds is ~1.5MB of source that is only needed once the code editor
 // modal actually opens, so the editor (and its ace side-effect modules) is
@@ -21,6 +21,7 @@ const AceEditor = lazy(async () => {
   ]);
   return import("react-ace");
 });
+
 import IconComponent from "../../components/common/genericIconComponent";
 import { Button } from "../../components/ui/button";
 import { Input } from "../../components/ui/input";
@@ -234,25 +235,25 @@ export default function CodeAreaModal({
           <div className="h-full w-full">
             <Suspense fallback={null}>
               <AceEditor
-              ref={codeRef}
-              readOnly={readonly || isBlocked}
-              value={code}
-              mode="python"
-              setOptions={{ fontFamily: "monospace" }}
-              height={height ?? "100%"}
-              highlightActiveLine={true}
-              showPrintMargin={false}
-              fontSize={14}
-              showGutter
-              enableLiveAutocompletion
-              theme={dark ? "monokai" : "github"}
-              name="CodeEditor"
-              onChange={(value) => {
-                if (!isBlocked) {
-                  setCode(value);
-                }
-              }}
-              className="h-full min-w-full rounded-lg border-[1px] border-border custom-scroll"
+                ref={codeRef}
+                readOnly={readonly || isBlocked}
+                value={code}
+                mode="python"
+                setOptions={{ fontFamily: "monospace" }}
+                height={height ?? "100%"}
+                highlightActiveLine={true}
+                showPrintMargin={false}
+                fontSize={14}
+                showGutter
+                enableLiveAutocompletion
+                theme={dark ? "monokai" : "github"}
+                name="CodeEditor"
+                onChange={(value) => {
+                  if (!isBlocked) {
+                    setCode(value);
+                  }
+                }}
+                className="h-full min-w-full rounded-lg border-[1px] border-border custom-scroll"
               />
             </Suspense>
           </div>

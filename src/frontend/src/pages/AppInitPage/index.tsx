@@ -6,7 +6,6 @@ import {
   useGetAutoLogin,
 } from "@/controllers/API/queries/auth";
 import { useGetConfig } from "@/controllers/API/queries/config/use-get-config";
-import { useGetBasicExamplesQuery } from "@/controllers/API/queries/flows/use-get-basic-examples";
 import { useGetFoldersQuery } from "@/controllers/API/queries/folders/use-get-folders";
 import { useGetTagsQuery } from "@/controllers/API/queries/store";
 import { useGetGlobalVariables } from "@/controllers/API/queries/variables";
@@ -50,7 +49,9 @@ export function AppInitPage() {
   useGetGlobalVariables({ enabled: isFetched && isAuthReady });
   useGetTagsQuery({ enabled: isFetched && isAuthReady });
   useGetFoldersQuery({ enabled: isFetched && isAuthReady });
-  const { isFetched: isExamplesFetched } = useGetBasicExamplesQuery();
+  // NOTE: the ~1MB starter-examples payload is intentionally NOT fetched (or
+  // awaited) here. Only template surfaces consume it, so they fetch it on
+  // mount (react-query dedupes) instead of every boot blocking on it.
 
   // Update auth state when session data is available
   useEffect(() => {
@@ -88,7 +89,7 @@ export function AppInitPage() {
   // - We're already authenticated (so we skipped auto-login intentionally)
   const isAutoLoginComplete = isFetched || isAuthenticated;
 
-  const isReady = isAutoLoginComplete && isExamplesFetched && isSessionReady;
+  const isReady = isAutoLoginComplete && isSessionReady;
 
   return (
     <>

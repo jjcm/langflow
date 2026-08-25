@@ -1,8 +1,8 @@
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { PrismAsync as SyntaxHighlighter } from "react-syntax-highlighter";
-import { oneDark } from "react-syntax-highlighter/dist/cjs/styles/prism";
 import a11yLight from "react-syntax-highlighter/dist/cjs/styles/prism/a11y-one-light";
+import oneDark from "react-syntax-highlighter/dist/cjs/styles/prism/one-dark";
 import { useDarkStore } from "@/stores/darkStore";
 import IconComponent from "../../common/genericIconComponent";
 import { Button } from "../../ui/button";

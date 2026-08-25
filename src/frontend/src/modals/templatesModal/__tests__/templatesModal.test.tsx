@@ -5,6 +5,9 @@ import TemplatesModal from "../index";
 
 const navProps: Array<Record<string, unknown>> = [];
 
+jest.mock("@/controllers/API/queries/flows/use-get-basic-examples", () => ({
+  useGetBasicExamplesQuery: jest.fn(() => ({ isFetched: true })),
+}));
 jest.mock("react-router-dom", () => ({
   useParams: () => ({}),
 }));

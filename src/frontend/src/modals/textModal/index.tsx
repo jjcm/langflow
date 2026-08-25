@@ -1,9 +1,3 @@
-import "ace-builds/src-noconflict/ace";
-import "ace-builds/src-noconflict/ext-language_tools";
-import "ace-builds/src-noconflict/mode-python";
-import "ace-builds/src-noconflict/theme-github";
-import "ace-builds/src-noconflict/theme-twilight";
-// import "ace-builds/webpack-resolver";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import IconComponent from "../../components/common/genericIconComponent";

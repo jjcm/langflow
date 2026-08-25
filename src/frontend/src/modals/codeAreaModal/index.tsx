@@ -3,16 +3,24 @@ import { usePostValidateCode } from "@/controllers/API/queries/nodes/use-post-va
 import { usePostValidateComponentCode } from "@/controllers/API/queries/nodes/use-post-validate-component-code";
 import { useUtilityStore } from "@/stores/utilityStore";
 import { clearHandlesFromAdvancedFields } from "@/utils/reactflowUtils";
-import "ace-builds/src-noconflict/ace";
-import "ace-builds/src-noconflict/ext-language_tools";
-import "ace-builds/src-noconflict/ext-searchbox";
-import "ace-builds/src-noconflict/mode-python";
-import "ace-builds/src-noconflict/theme-github";
-import "ace-builds/src-noconflict/theme-monokai";
 import { cloneDeep } from "lodash";
-import { useEffect, useRef, useState } from "react";
-import AceEditor from "react-ace";
+import { lazy, Suspense, useEffect, useRef, useState } from "react";
 import type ReactAce from "react-ace/lib/ace";
+
+// ace-builds is ~1.5MB of source that is only needed once the code editor
+// modal actually opens, so the editor (and its ace side-effect modules) is
+// loaded lazily instead of shipping in the boot bundle.
+const AceEditor = lazy(async () => {
+  await import("ace-builds/src-noconflict/ace");
+  await Promise.all([
+    import("ace-builds/src-noconflict/ext-language_tools"),
+    import("ace-builds/src-noconflict/ext-searchbox"),
+    import("ace-builds/src-noconflict/mode-python"),
+    import("ace-builds/src-noconflict/theme-github"),
+    import("ace-builds/src-noconflict/theme-monokai"),
+  ]);
+  return import("react-ace");
+});
 import IconComponent from "../../components/common/genericIconComponent";
 import { Button } from "../../components/ui/button";
 import { Input } from "../../components/ui/input";
@@ -224,7 +232,8 @@ export default function CodeAreaModal({
         />
         <div className="flex h-full w-full flex-col transition-all">
           <div className="h-full w-full">
-            <AceEditor
+            <Suspense fallback={null}>
+              <AceEditor
               ref={codeRef}
               readOnly={readonly || isBlocked}
               value={code}
@@ -244,7 +253,8 @@ export default function CodeAreaModal({
                 }
               }}
               className="h-full min-w-full rounded-lg border-[1px] border-border custom-scroll"
-            />
+              />
+            </Suspense>
           </div>
           <div
             className={

@@ -4,6 +4,7 @@ import { useParams } from "react-router-dom";
 import ForwardedIconComponent from "@/components/common/genericIconComponent";
 import { Button } from "@/components/ui/button";
 import { SidebarProvider } from "@/components/ui/sidebar";
+import { useGetBasicExamplesQuery } from "@/controllers/API/queries/flows/use-get-basic-examples";
 import { useCustomNavigate } from "@/customization/hooks/use-custom-navigate";
 import { track } from "@/customization/utils/analytics";
 import useAddFlow from "@/hooks/flows/use-add-flow";
@@ -22,6 +23,9 @@ export default function TemplatesModal({
   setOpen,
 }: newFlowModalPropsType): JSX.Element {
   const { t } = useTranslation();
+  // Ensures the examples store is populated when the modal opens; deduped by
+  // react-query if another surface already fetched it.
+  useGetBasicExamplesQuery();
   const [currentTab, setCurrentTab] = useState("get-started");
   const [loading, setLoading] = useState(false);
   const addFlow = useAddFlow();

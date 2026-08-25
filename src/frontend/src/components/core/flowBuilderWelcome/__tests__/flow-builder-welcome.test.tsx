@@ -17,6 +17,9 @@ const WELCOME_VECTOR_STORE_RAG_LABEL = "Vector Store RAG";
 const WELCOME_BROWSE_MORE_LABEL = "Browse more...";
 
 // Mock the icon component to keep these tests free from SVG / asset noise.
+jest.mock("@/controllers/API/queries/flows/use-get-basic-examples", () => ({
+  useGetBasicExamplesQuery: jest.fn(() => ({ isFetched: true })),
+}));
 jest.mock("@/components/common/genericIconComponent", () => {
   return function MockIcon({ name }: { name: string }) {
     return <span data-testid={`icon-${name}`} />;

@@ -1,9 +1,12 @@
 import asyncio
+import hashlib
 import json
+import mimetypes
 import os
 import re
 import sys
 import tempfile
+import threading
 import warnings
 from collections.abc import Awaitable, Callable
 from contextlib import asynccontextmanager, suppress
@@ -17,6 +20,7 @@ import httpx
 import sqlalchemy
 from fastapi import FastAPI, HTTPException, Request, Response, status
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.middleware.gzip import GZipMiddleware
 from fastapi.responses import FileResponse, JSONResponse
 from fastapi_pagination import add_pagination
 from filelock import FileLock
@@ -863,6 +867,9 @@ def create_app():
     app.add_middleware(
         ContentSizeLimitMiddleware,
     )
+    # Compress responses (notably the multi-MB frontend JS bundles, which are
+    # otherwise served raw). Level 6 balances CPU cost against transfer size.
+    app.add_middleware(GZipMiddleware, minimum_size=1024, compresslevel=6)
 
     add_sentry_middleware(app)
 
@@ -1124,6 +1131,43 @@ def add_sentry_middleware(app: FastAPI) -> None:
         app.add_middleware(SentryAsgiMiddleware)
 
 
+_BROTLI_MIN_SIZE = 4096
+_BROTLI_EXTENSIONS = {".js", ".css", ".svg", ".json", ".txt", ".html"}
+
+
+def _precompress_static_assets(static_files_dir: Path) -> None:
+    """Precompress large text assets to `.br` next to the originals.
+
+    Runs once in a daemon thread at startup; requests fall back to on-the-fly
+    gzip (GZipMiddleware) until the `.br` variant for a file exists. Quality 11
+    is ~20% smaller than gzip on the multi-MB JS bundles, which dominates the
+    cold-load critical path.
+    """
+    try:
+        import brotli
+    except ImportError:
+        logger.debug("brotli not installed; skipping static asset precompression")
+        return
+    assets_dir = static_files_dir / "assets"
+    if not assets_dir.is_dir():
+        return
+    for path in assets_dir.iterdir():
+        if not path.is_file() or path.suffix not in _BROTLI_EXTENSIONS:
+            continue
+        try:
+            if path.stat().st_size < _BROTLI_MIN_SIZE:
+                continue
+            br_path = path.with_name(path.name + ".br")
+            if br_path.exists() and br_path.stat().st_mtime >= path.stat().st_mtime:
+                continue
+            compressed = brotli.compress(path.read_bytes(), quality=11)
+            tmp_path = br_path.with_name(br_path.name + ".tmp")
+            tmp_path.write_bytes(compressed)
+            tmp_path.replace(br_path)
+        except OSError as exc:  # pragma: no cover - disk full / read-only fs
+            logger.debug(f"Skipping brotli precompression for {path}: {exc}")
+
+
 def setup_static_files(app: FastAPI, static_files_dir: Path) -> None:
     """Setup the static files directory.
 
@@ -1131,6 +1175,57 @@ def setup_static_files(app: FastAPI, static_files_dir: Path) -> None:
         app (FastAPI): FastAPI app.
         static_files_dir (str): Path to the static files directory.
     """
+    # Kick off background precompression of the hashed build assets so the
+    # explicit /assets route below can serve brotli instead of gzipping the
+    # same multi-MB bundles on every request.
+    threading.Thread(
+        target=_precompress_static_assets,
+        args=(static_files_dir,),
+        name="static-brotli-precompress",
+        daemon=True,
+    ).start()
+
+    assets_dir = (static_files_dir / "assets").resolve()
+
+    def _etag_for(stat_result) -> str:
+        raw = f"{stat_result.st_mtime}-{stat_result.st_size}"
+        return f'"{hashlib.md5(raw.encode(), usedforsecurity=False).hexdigest()}"'
+
+    @app.get("/assets/{asset_path:path}", include_in_schema=False)
+    async def compressed_assets(asset_path: str, request: Request):
+        file_path = (assets_dir / asset_path).resolve()
+        # Refuse traversal outside the assets directory.
+        if not file_path.is_relative_to(assets_dir):
+            raise HTTPException(status_code=404, detail="Not Found")
+        media_type = mimetypes.guess_type(file_path.name)[0] or "application/octet-stream"
+        if file_path.suffix in {".js", ".mjs"}:
+            media_type = "text/javascript"
+        serve_path = file_path
+        # Everything under /assets carries a vite content hash in its
+        # filename, so it can be cached immutably; index.html (served by the
+        # SPA fallback, not this route) stays revalidated.
+        headers = {
+            "Vary": "Accept-Encoding",
+            "Cache-Control": "public, max-age=31536000, immutable",
+        }
+        if "br" in request.headers.get("accept-encoding", ""):
+            br_path = file_path.with_name(file_path.name + ".br")
+            if await anyio.Path(br_path).exists():
+                serve_path = br_path
+                headers["Content-Encoding"] = "br"
+        try:
+            stat_result = await anyio.Path(serve_path).stat()
+        except OSError:
+            raise HTTPException(status_code=404, detail="Not Found") from None
+        # Conditional-request handling (StaticFiles did this; FileResponse
+        # alone does not) so warm revisits keep getting 304s.
+        etag = _etag_for(stat_result)
+        headers["ETag"] = etag
+        if_none_match = request.headers.get("if-none-match")
+        if if_none_match and etag in {tag.strip() for tag in if_none_match.split(",")}:
+            return Response(status_code=304, headers=headers)
+        # No .br variant (yet): plain response, GZipMiddleware compresses it.
+        return FileResponse(serve_path, media_type=media_type, headers=headers)
 
     # app.frontend() serves index.html for any unmatched GET, so an unknown
     # /api/* GET would otherwise return the SPA shell instead of a JSON 404.

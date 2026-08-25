@@ -8,6 +8,7 @@ import { useAssistantSelectedModel } from "@/components/core/assistantPanel/hook
 import { useEnabledModels } from "@/components/core/assistantPanel/hooks/use-enabled-models";
 import { Button } from "@/components/ui/button";
 import type { SidebarSection } from "@/components/ui/sidebar";
+import { useGetBasicExamplesQuery } from "@/controllers/API/queries/flows/use-get-basic-examples";
 import ModelProviderModal from "@/modals/modelProviderModal";
 import { NAV_ITEMS } from "@/pages/FlowPage/components/flowSidebarComponent/components/sidebar-nav-items";
 import { WELCOME_MAX_INPUT_LENGTH } from "./flow-builder-welcome.constants";
@@ -75,6 +76,9 @@ export function FlowBuilderWelcome({
 
   const canSend = message.trim().length > 0;
   const { t } = useTranslation();
+  // Prefetch the starter templates as soon as the welcome overlay renders so
+  // the quick-template buttons have data by the time the user clicks one.
+  useGetBasicExamplesQuery();
   // Shared model state with the AssistantPanel — picking a model here
   // persists to the same localStorage key, so the assistant opens with the
   // user's selection already applied (no second tour through the picker).

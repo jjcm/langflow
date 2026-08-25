@@ -1,14 +1,12 @@
 import type { ColDef, ColGroupDef, ValueParserParams } from "ag-grid-community";
 import clsx, { type ClassValue } from "clsx";
-import moment from "moment";
+import type { Cookies } from "react-cookie";
+import { twMerge } from "tailwind-merge";
 import TableAutoCellRender from "@/components/core/parameterRenderComponent/components/tableComponent/components/tableAutoCellRender";
 import TableDropdownCellEditor from "@/components/core/parameterRenderComponent/components/tableComponent/components/tableDropdownCellEditor";
 import i18n from "@/i18n";
 import useAlertStore from "@/stores/alertStore";
 import { type ColumnField, FormatterType } from "@/types/utils/functions";
-import "moment-timezone";
-import type { Cookies } from "react-cookie";
-import { twMerge } from "tailwind-merge";
 import {
   DRAG_EVENTS_CUSTOM_TYPESS,
   MESSAGES_TABLE_ORDER,
@@ -880,10 +878,9 @@ export function testIdCase(str: string): string {
   return str.toLowerCase().replace(/\s+/g, "_");
 }
 
-export const convertUTCToLocalTimezone = (timestamp: string) => {
-  const localTimezone = moment.tz.guess();
-  return moment.utc(timestamp).tz(localTimezone).format("MM/DD/YYYY HH:mm:ss");
-};
+// NOTE: convertUTCToLocalTimezone was removed: it was unused and its
+// moment-timezone dependency added ~716KB of minified JS (the full tz
+// database) to the boot bundle.
 
 export const formatNumber = (num: number | undefined): string => {
   if (num === undefined) return "0";

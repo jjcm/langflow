@@ -1,4 +1,4 @@
-import ELK, { type ElkNode } from "elkjs/lib/elk.bundled.js";
+import type { ElkNode } from "elkjs/lib/elk.bundled.js";
 import { cloneDeep } from "lodash";
 import { NODE_HEIGHT, NODE_WIDTH } from "@/constants/constants";
 import type { AllNodeType, EdgeType } from "@/types/flow";
@@ -15,7 +15,17 @@ const layoutOptions = {
   "elk.spacing.componentComponent": `${NODE_WIDTH}`,
   "elk.layered.considerModelOrder.strategy": "NODES_AND_EDGES",
 };
-const elk = new ELK();
+// elkjs is ~1.5MB of source and is only needed when a layout is actually
+// computed, so it is loaded on demand instead of shipping in the boot bundle.
+let elkPromise: Promise<
+  InstanceType<typeof import("elkjs/lib/elk.bundled.js").default>
+> | null = null;
+const getElk = () => {
+  elkPromise ??= import("elkjs/lib/elk.bundled.js").then(
+    (mod) => new mod.default(),
+  );
+  return elkPromise;
+};
 
 // Deterministic grid used when ELK cannot lay the graph out. Guarantees every
 // node still receives a numeric position so React Flow never adopts a node
@@ -86,6 +96,7 @@ export const getLayoutedNodes = async (
 
   let layoutedGraph: ElkNode;
   try {
+    const elk = await getElk();
     layoutedGraph = await elk.layout(graph);
   } catch (error) {
     console.error(

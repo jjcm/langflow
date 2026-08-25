@@ -9,6 +9,7 @@ import { Button } from "@/components/ui/button";
 import Loading from "@/components/ui/loading";
 import { api } from "@/controllers/API/api";
 import { getURL } from "@/controllers/API/helpers/constants";
+import { useGetBasicExamplesQuery } from "@/controllers/API/queries/flows/use-get-basic-examples";
 import type {
   IngestionRunInfo,
   PaginatedIngestionRunResponse,
@@ -128,6 +129,9 @@ const KnowledgeBasesTab = ({
     }),
   );
 
+  // Populates the examples store on demand (deduped by react-query); no
+  // longer fetched globally at app init.
+  useGetBasicExamplesQuery();
   const examples = useFlowsManagerStore((state) => state.examples);
   const addFlow = useAddFlow();
   const navigate = useCustomNavigate();

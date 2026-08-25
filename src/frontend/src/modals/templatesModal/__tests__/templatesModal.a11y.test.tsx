@@ -2,6 +2,9 @@ import { render, screen } from "@testing-library/react";
 import { axe } from "@/utils/a11y-test";
 import TemplatesModal from "../index";
 
+jest.mock("@/controllers/API/queries/flows/use-get-basic-examples", () => ({
+  useGetBasicExamplesQuery: jest.fn(() => ({ isFetched: true })),
+}));
 jest.mock("react-router-dom", () => ({
   ...jest.requireActual("react-router-dom"),
   useParams: () => ({}),

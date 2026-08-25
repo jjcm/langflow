@@ -1,6 +1,8 @@
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import type { ForwardedRef } from "react";
-import TableComponent from "../index";
+// Import the implementation directly: the public index wraps it in
+// React.lazy/Suspense, which this synchronous a11y test does not await.
+import TableComponent from "../table-component-impl";
 
 const mockTextTriggerClick = jest.fn();
 const mockSetGridAriaProperty = jest.fn();

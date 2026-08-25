@@ -17,6 +17,7 @@ import httpx
 import sqlalchemy
 from fastapi import FastAPI, HTTPException, Request, Response, status
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.middleware.gzip import GZipMiddleware
 from fastapi.responses import FileResponse, JSONResponse
 from fastapi_pagination import add_pagination
 from filelock import FileLock
@@ -863,6 +864,9 @@ def create_app():
     app.add_middleware(
         ContentSizeLimitMiddleware,
     )
+    # Compress responses (notably the multi-MB frontend JS bundles, which are
+    # otherwise served raw). Level 6 balances CPU cost against transfer size.
+    app.add_middleware(GZipMiddleware, minimum_size=1024, compresslevel=6)
 
     add_sentry_middleware(app)
 
